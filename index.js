@@ -20,7 +20,7 @@ async function gh(method, path, body) {
 }
 
 async function notify(text) {
-  const msg = (DRY ? '[SIMULATION] ' : '') + text;
+  const msg = (DRY ? '[SIMULATION] ' : '') + (env.NOTIFY_PREFIX ? `[${env.NOTIFY_PREFIX}] ` : '') + text;
   console.log('notify:', msg);
   if (!env.TG_TOKEN || !env.TG_CHAT) return;
   try {
