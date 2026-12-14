@@ -65,7 +65,8 @@ async function main() {
       await notify(`Issue #${n} : miroir #${mirror.number} mis à jour après ta ré-approbation.`);
     } else {
       const c = await gh('POST', `/repos/${TRACKER}/issues`, { title: m.title, body: m.body, labels: ['mirror', 'needs-triage'] });
-      await notify(`Issue #${n} copiée dans le tracker : #${c.number}.`);
+      if (payload.issue.state === 'closed') await gh('PATCH', `/repos/${TRACKER}/issues/${c.number}`, { state: 'closed' });
+      await notify(`Issue #${n} copiée dans le tracker : #${c.number}${payload.issue.state === 'closed' ? ' (fermé, comme la source)' : ''}.`);
     }
     return;
   }
