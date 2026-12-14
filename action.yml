@@ -1,0 +1,5 @@
+name: Issue mirror sync
+description: Copie une issue publique approuvée par le propriétaire vers un tracker privé (titre et corps seulement, nettoyés).
+runs:
+  using: node24
+  main: index.js
