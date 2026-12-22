@@ -35,23 +35,31 @@ function digest(title, body) {
   return require('crypto').createHash('sha256').update(title + '\u0000' + body).digest('hex').slice(0, 16);
 }
 
-function marker(n, hash, iso) {
-  return `<!-- ha-sync:public=${n} hash=${hash} approved=${iso} -->`;
+// repo = owner/name du dépôt public. Un tracker peut servir plusieurs dépôts : le numéro seul ne suffit pas.
+function marker(n, hash, iso, repo) {
+  return `<!-- ha-sync:public=${n} hash=${hash} approved=${iso}${repo ? ' repo=' + repo : ''} -->`;
 }
 
 function parseMarker(body) {
-  const m = /<!-- ha-sync:public=(\d+) hash=([0-9a-f]{16}) approved=(\S+) -->/.exec(body || '');
-  return m ? { number: Number(m[1]), hash: m[2], approved: m[3] } : null;
+  const m = /<!-- ha-sync:public=(\d+) hash=([0-9a-f]{16}) approved=(\S+)(?: repo=([\w.-]+\/[\w.-]+))? -->/.exec(body || '');
+  return m ? { number: Number(m[1]), hash: m[2], approved: m[3], repo: m[4] || null } : null;
 }
 
-function buildMirror(issue, iso) {
+// Ce miroir vient-il de l'issue n du dépôt repo ? Les anciens marqueurs n'ont pas de dépôt :
+// seul le dépôt qui les a créés les reconnaît (legacy = true).
+function isMirrorOf(m, n, repo, legacy) {
+  if (!m || m.number !== n) return false;
+  return m.repo ? m.repo.toLowerCase() === String(repo).toLowerCase() : Boolean(legacy);
+}
+
+function buildMirror(issue, iso, { repo = '', prefix = '' } = {}) {
   const title = sanitizeTitle(issue.title);
   const body = sanitize(issue.body);
   const hash = digest(title, body);
   return {
     hash,
-    title: `[#${issue.number}] ${title}`,
-    body: `${marker(issue.number, hash, iso)}\n${BANNER}\n\n**Source :** issue publique #${issue.number} (titre et corps seulement, les commentaires ne sont jamais copiés)\n\n## Original\n\n${quote(body || '(vide)')}\n`,
+    title: `[${prefix}#${issue.number}] ${title}`,
+    body: `${marker(issue.number, hash, iso, repo)}\n${BANNER}\n\n**Source :** issue publique ${repo ? '`' + repo + '#' + issue.number + '`' : '#' + issue.number} (titre et corps seulement, les commentaires ne sont jamais copiés)\n\n## Original\n\n${quote(body || '(vide)')}\n`,
   };
 }
 
@@ -79,4 +87,4 @@ function decide(event, payload, ctx) {
   }
 }
 
-module.exports = { sanitize, sanitizeTitle, buildMirror, parseMarker, digest, decide, BANNER, MAX_BODY };
+module.exports = { sanitize, sanitizeTitle, buildMirror, parseMarker, isMirrorOf, digest, decide, BANNER, MAX_BODY };
